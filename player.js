@@ -33,12 +33,69 @@
       state = null;
     }
   }
+  // This is a display preference. The validated demo state remains the sole
+  // source of the current slide, proposal, comparison and closing question.
+  const notesKey = storage + '.showNotes';
+  const panel = $('speakerPanel'), notesBody = $('speakerContent');
+  const docked = () => !panel.hidden && innerWidth >= 1100;
   function fit() {
-    const large = innerWidth >= 1440 && innerHeight >= 1030;
+    const large = docked() || (innerWidth >= 1440 && innerHeight >= 1030);
+    const available = innerWidth - (docked() ? panel.offsetWidth : 0);
     $('stage').classList.toggle('reference-size',large);
-    $('stage').style.width = large ? Math.min(innerWidth,1.6*(innerHeight-130))+'px' : '';
+    $('stage').style.width = large ? Math.min(available, Math.max(760,1.6*(innerHeight-130)))+'px' : '';
     view?.fit();
   }
+  function syncNotes() {
+    if (panel.hidden || !view || !state || panel.dataset.key===view.key) return;
+    const id = state.base_key.replace(/^VDM-L03-/, '');
+    const card = typeof FleetNotes==='undefined' ? null : FleetNotes[id];
+    const stage = Session.stage(state), index = Session.stages.indexOf(stage);
+    function line(tag, text, cls) {
+      const el=document.createElement(tag);
+      if (cls) el.className=cls;
+      el.textContent=text;
+      return el;
+    }
+    const tag = index < 0 ? $('still').textContent : '0'+(index+1)+' / 05  ·  '+titles[index];
+    const blocks=[line('p',tag,'speaker-step'),line('h2',view.page.querySelector('h1').textContent)];
+    function section(label,text,kind) {
+      if (!text) return;
+      const block=document.createElement('section');
+      block.className='speaker-block '+kind;
+      block.append(line('h3',label),line('p',text));
+      blocks.push(block);
+    }
+    if (card) {
+      section('Say',card.say,'say');
+      section('On screen',view.page.querySelector('.question')?.textContent,'recap');
+      section('Ask · pause for a reply',card.ask,'ask');
+      section('Silent cue',card.cue,'cue');
+      section('Listen for',card.listen,'listen');
+      section('If needed',card.help,'help');
+    } else {
+      blocks.push(line('p','Notes could not load. Refresh this page to try again.'));
+    }
+    for (const item of view.page.querySelectorAll('.context p')) {
+      blocks.push(line('p',item.textContent,'speaker-status'));
+    }
+    notesBody.replaceChildren(...blocks);
+    notesBody.scrollTop=0;
+    panel.dataset.key=view.key;
+  }
+  function toggleNotes(open) {
+    panel.hidden=!open;
+    $('speaker').setAttribute('aria-expanded',String(open));
+    $('canvas').classList.toggle('has-notes',open);
+    if (!open) {
+      delete panel.dataset.key;
+      notesBody.replaceChildren();
+    }
+    try { sessionStorage.setItem(notesKey, open ? '1' : '0'); } catch {}
+    fit();
+    if (open) syncNotes();
+  }
+  $('speaker').onclick=()=>toggleNotes(panel.hidden);
+  $('speakerClose').onclick=()=>{toggleNotes(false);$('speaker').focus({preventScroll:true});};
   function movement() {
     const busy = !state.read_ready;
     $('stage').setAttribute('aria-busy',String(busy));
@@ -128,6 +185,8 @@
     view=View.mount($('stage'),Session.key(state));
     if(shot&&!reduced())view.playback.start();
     controls();
+    syncNotes();
+    if (!panel.hidden && !docked()) scrollTo(0,0);
     elapsed=0;
     if (animate && view.total && !reduced()) {
       view.paint(0);
@@ -239,6 +298,8 @@
   addEventListener('keydown',e=>{
     if (!state || e.repeat || e.defaultPrevented || e.metaKey || e.altKey || e.shiftKey || e.ctrlKey ||
       e.isComposing || document.querySelector('dialog[open]') || e.target.closest('input,select,textarea,[contenteditable]')) return;
+    if (e.key==='Escape' && !panel.hidden) { $('speakerClose').click();return; }
+    if (e.key.toLowerCase()==='n') { e.preventDefault();toggleNotes(panel.hidden);return; }
     if (['ArrowRight','ArrowLeft','f','F'].includes(e.key)) {
       e.preventDefault();
       if (e.key==='ArrowRight') next(false);
@@ -255,6 +316,7 @@
   addEventListener('afterprint',fit);
   addEventListener('pageshow',e=>{if(e.persisted && state?.return_emitted){restore();render();}});
   restore();
+  try { if (sessionStorage.getItem(notesKey)==='1') toggleNotes(true); } catch {}
   if (state) render(false,false,fresh);
   else {
     $('confirm').querySelector('p').textContent='The saved session is incompatible. Start over to clear it and return to the fleet overview.';

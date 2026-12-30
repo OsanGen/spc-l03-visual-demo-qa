@@ -10,31 +10,56 @@
   <link rel="icon" href="A005_update_package.svg">
   <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="view.css">
-  <link rel="stylesheet" href="controls.css">
+  <link rel="stylesheet" href="controls.css?v=notes1">
   <script defer src="content.js"></script>
   <script defer src="art.js"></script>
   <script defer src="view.js"></script>
   <script defer src="state.js"></script>
-  <script defer src="player.js"></script>
+  <script defer src="speaker.js?v=notes1"></script>
+  <script defer src="player.js?v=notes1"></script>
 </head>
 <body>
   <header>
     <div class="identity">
-      <svg viewBox="0 0 44 44" aria-hidden="true"><g stroke="#20242b" stroke-width="2.5" stroke-linejoin="round">
-        <path fill="#fff2be" d="M3 12L22 2l19 10-19 10Z"/><path fill="#dceffd" d="M3 12l19 10v20L3 32Z"/>
-        <path fill="#d4f3e5" d="M41 12L22 22v20l19-10Z"/><path d="M13 7l19 10v9" fill="none"/>
-      </g></svg>
+      <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <path d="M11 38h26l3 4H8z" fill="#9ab8ca"/>
+        <rect x="15" y="32" width="18" height="8" rx="2" fill="#344d64"/>
+        <path d="M2 17Q2 14 5 12l6-4q1-1 4-1h18q3 0 4 1l6 4q3 2 3 5v11q0 6-6 6H8q-6 0-6-6Z" fill="#eea630"/>
+        <path d="M4 14l7-6q1-1 4-1h18q3 0 4 1l7 6Z" fill="#ffdb72"/>
+        <rect x="2" y="13" width="44" height="24" rx="6" fill="#ffc446"/>
+        <rect x="4.5" y="16" width="39" height="19" rx="4.5" fill="#182b40"/>
+        <g fill="#72cbdc"><circle cx="10" cy="25.5" r="2.2"/><circle cx="38" cy="25.5" r="2.2"/></g>
+        <circle cx="24" cy="25.5" r="7.2" stroke="#85a9c3" stroke-width="1.6"/>
+        <circle cx="24" cy="25.5" r="4.6" fill="#306b93"/>
+        <circle cx="24" cy="25.5" r="2.7" fill="#0f1f32"/>
+        <circle cx="22.5" cy="23.8" r="1.45" fill="white"/>
+      </svg>
       <div><small>Lesson 03</small><strong>Fleet demo</strong></div>
     </div>
     <nav id="steps" aria-label="Demo stages"></nav>
     <strong id="still" hidden></strong>
     <div class="tools">
+      <button id="speaker" aria-expanded="false" aria-controls="speakerPanel" title="Speaker notes (N)" aria-keyshortcuts="N">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5h16v13l-4 4H4zM16 20.5v-4h4M8 8h8M8 12h6"/></svg>
+        Speaker notes
+      </button>
       <a href="fleet.pdf" target="_blank" rel="noopener" title="Open the reading copy" aria-label="Open the reading PDF"><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8m-8 4h6"/></svg>PDF</a>
       <button id="full" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
       <button id="tools" aria-label="Demo options" aria-haspopup="dialog" title="Demo options"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></button>
     </div>
   </header>
   <div id="canvas">
+    <aside id="speakerPanel" aria-label="Speaker notes" hidden>
+      <div class="speaker-body">
+        <div class="speaker-head">
+          <strong>Speaker notes</strong>
+          <button id="speakerClose" aria-label="Close speaker notes" title="Close speaker notes (Esc)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+          </button>
+        </div>
+        <div id="speakerContent" tabindex="0" role="region" aria-label="Current slide notes" aria-live="polite" aria-atomic="true"></div>
+      </div>
+    </aside>
     <main id="stage" class="display" aria-live="polite" aria-atomic="true">
       <p id="loading">Opening the fleet demo… <a href="fleet.pdf">Read the illustrated PDF</a></p>
     </main>
