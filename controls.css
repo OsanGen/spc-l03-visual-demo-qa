@@ -41,24 +41,25 @@ dialog>button,dialog label{border:none;border-top:1px solid var(--line);border-r
 dialog .close{position:absolute;right:15px;top:15px;padding:0 13px;font-size:24px;border-color:transparent}
 dialog input[type=checkbox]{width:20px;height:20px;margin-right:10px;accent-color:var(--ink)}
 dialog form{display:flex;gap:10px}
+header,footer{background:white}
+.identity svg{display:none}
+.identity:before{content:"";width:27px;height:33px;transform:skew(-16deg);background:linear-gradient(90deg,#86c6ec 27%,transparent 27% 37%,#8ad0b6 37% 64%,transparent 64% 74%,#ffdb6d 74%)}
+nav button[aria-current]{border-color:transparent;background:#f0f4f7}
+nav button[aria-current] span{background:#26364b}
+button,a{border-radius:7px}
 @media(min-width:1100px){
-  #canvas .display:not(.reference-size) .scene{padding-block:clamp(16px,2.8vh,34px);row-gap:clamp(14px,2.6vh,28px)}
-  #canvas .display:not(.reference-size) .context{padding:12px 18px}
-  #canvas .display:not(.reference-size) .diagram:not(.sites){max-width:min(81vh,824px);gap:10px}
-  #canvas .display:not(.reference-size) .part:not(.site){row-gap:7px}
-  #canvas .display:not(.reference-size) .body-text{gap:.83em}
-  #canvas .display:not(.reference-size) .site .read{hyphens:manual}
-  #canvas .display:not(.reference-size) .site .art{max-width:min(23vh,240px)}
+ #canvas .display:not(.reference-size) .scene{padding-block:1.7vh;--gap:1.8vh;--art:min(78vh,820px)}
+ #canvas .display:not(.reference-size) .scene.compare{--art:min(73vh,795px);row-gap:1.25vh}
+ #canvas .display:not(.reference-size) .scene .title:before{display:none}
+ #canvas .display:not(.reference-size) .scene .gate .plate{width:2.6em}
+ #canvas .display:not(.reference-size) .context{padding-top:10px}
+ #canvas .display:not(.reference-size) .scene .body-text{gap:.68em}
 }
 @media(min-width:1100px) and (max-height:849px){
-  #canvas .display:not(.reference-size) .scene{padding-block:1.7vh;row-gap:1.8vh;font-size:22px}
-  #canvas .display:not(.reference-size) .title::after{margin-top:1.5vh}
-  #canvas .display:not(.reference-size) .diagram:not(.sites){gap:6px;max-width:min(76vh,760px)}
-  #canvas .display:not(.reference-size) .context{padding:8px 15px;gap:2px}
-  #canvas .display:not(.reference-size) .body-text{gap:.6em}
-  #canvas .display:not(.reference-size) .site .art{max-width:min(19vh,160px)}
-  #canvas .display:not(.reference-size) .site{padding-bottom:10px}
-  header,footer{padding-block:7px}
+ header,footer{padding-block:7px}
+ #canvas .display:not(.reference-size) .scene{--art:71vh;--small:22px;font-size:23px}
+ #canvas .display:not(.reference-size) .scene.compare{--art:65vh}
+ #canvas .display:not(.reference-size) .scene .strip .site{padding-top:10px}
 }
 @media(max-width:1199px){
   #choices button,.movement button,#back{font-size:14px;padding-inline:9px}
@@ -100,3 +101,9 @@ dialog form{display:flex;gap:10px}
 #terms dl{margin:0 0 14px;padding:12px;background:var(--sky);font-size:14px;border-radius:10px}
 #terms dd{margin:2px 0 11px;font:13px ui-monospace,monospace;color:#365879;overflow-wrap:anywhere}
 #terms dd:last-child{margin-bottom:0}
+@media screen and (min-width:1100px){
+ #canvas .display:not(.reference-size) :is(.scene.S02,.scene.S04,.scene.reviewing){--art:min(90vh,855px)}
+}
+@media screen and (min-width:1100px) and (max-height:849px){
+ #canvas .display:not(.reference-size) :is(.scene.S02,.scene.S04,.scene.reviewing){--art:80vh}
+}

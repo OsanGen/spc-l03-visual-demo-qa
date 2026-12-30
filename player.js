@@ -8,6 +8,7 @@
   const titles = ['Fleet','Placement','Wireless','Scope','Return'];
   const choices = {A:'Remote',B:'Site',C:'Onboard',D:'Hold'};
   const reduced = () => media.matches || $('reduced').checked;
+  let fresh=true;
   let state = Session.start(), view, frame, elapsed = 0, start = 0;
   function note(text='') {
     $('message').hidden = !text;
@@ -25,7 +26,7 @@
       const data = JSON.parse(text);
       const value = Session.restore(data.snapshot);
       if (!value) throw Error('Invalid snapshot');
-      state = value;
+      state = value; fresh=false;
       $('reduced').checked = data.reduce === true;
     } catch {
       note('The saved session could not be opened. Choose Start over to continue.');
@@ -41,9 +42,10 @@
   function movement() {
     const busy = !state.read_ready;
     $('stage').setAttribute('aria-busy',String(busy));
-    $('replay').hidden = busy || !view.total || reduced();
-    $('pause').hidden = $('finish').hidden = !busy;
-    $('pause').textContent = state.motion_status === 'paused' ? 'Resume' : 'Pause';
+    const shot=view.playback.active;
+    $('replay').hidden = busy || shot || (!view.total && !view.page.dataset.film) || reduced();
+    $('pause').hidden = $('finish').hidden = !busy && !shot;
+    $('pause').textContent = state.motion_status === 'paused' || view.playback.paused ? 'Resume' : 'Pause';
     $('next').disabled = busy && state.base_key.endsWith('.return');
   }
   function finish() {
@@ -120,10 +122,11 @@
     $('next').querySelector('span').textContent = state.base_key.endsWith('.return') ? 'Return to slides' : 'Next';
     $('next').title = state.base_key.endsWith('.return') ? 'Continue to chapter 16' : 'Next stage (Right arrow)';
   }
-  function render(animate=false,focus=false) {
+  function render(animate=false,focus=false,shot=false) {
     cancelAnimationFrame(frame);
     fit();
     view=View.mount($('stage'),Session.key(state));
+    if(shot&&!reduced())view.playback.start();
     controls();
     elapsed=0;
     if (animate && view.total && !reduced()) {
@@ -143,6 +146,7 @@
     note(result.message);
     if (result.state === state) return;
     if (result.emit) {
+      view.playback.stop();
       // Keep the terminal view for the browser's Back action.
       const route=state.fallback_reason ? 'demo_unavailable' : 'main';
       state=result.state;
@@ -152,12 +156,14 @@
     const before = state && Session.stage(state);
     state = result.state;
     if (type === 'PAUSE') {
+      view.playback.pause(true);
       cancelAnimationFrame(frame);
       movement();
-    } else if (type === 'PLAY') play();
-    else if (type === 'SHOW_FINAL') finish();
+    } else if (type === 'PLAY') {view.playback.pause(false);play();}
+    else if (type === 'SHOW_FINAL') {view.playback.stop();finish();}
     else render(result.animate || type==='REPLAY', type!=='REPLAY' &&
-         (before!==Session.stage(state) || ['NEXT','BACK','FULL_RESTART','RELOAD'].includes(type)));
+         (before!==Session.stage(state) || ['NEXT','BACK','FULL_RESTART','RELOAD'].includes(type)),
+         !['RELOAD','BACK','RECORD_PROPOSAL','RESET_STAGE','REOPEN_SCOPE_BASIS'].includes(type));
   }
   function next(explicit) {
     if (!state.base_key.endsWith('.return')) dispatch('NEXT');
@@ -184,7 +190,13 @@
   $('next').onclick=()=>next(true);
   $('back').onclick=()=>dispatch('BACK');
   $('replay').onclick=()=>dispatch('REPLAY');
-  $('pause').onclick=()=>dispatch(state.motion_status==='paused'?'PLAY':'PAUSE');
+  $('stage').addEventListener('shotend',()=>{if(state)movement()});
+  $('pause').onclick=()=>{
+    if(state.read_ready && view.playback.active){
+      view.playback.pause(!view.playback.paused);
+      movement();
+    }else dispatch(state.motion_status==='paused'?'PLAY':'PAUSE');
+  };
   $('finish').onclick=()=>dispatch('SHOW_FINAL');
   $('tools').onclick=()=>$('options').showModal();
   $('static').onclick=()=>{ $('options').close();dispatch('ENTER_FALLBACK',{reason:'presenter_selected_static'}); };
@@ -194,7 +206,8 @@
   $('confirm').onclose=()=>{
     if (!state) $('confirm').showModal();
   };
-  $('reduced').onchange=()=>{finish();save();};
+  $('reduced').onchange=()=>{view.playback.stop();finish();save();};
+  media.addEventListener('change',()=>view?.playback.stop());
   media.addEventListener('change',()=>{if (state) finish();});
   $('save').onclick=()=>{
     const a=document.createElement('a');
@@ -242,7 +255,7 @@
   addEventListener('afterprint',fit);
   addEventListener('pageshow',e=>{if(e.persisted && state?.return_emitted){restore();render();}});
   restore();
-  if (state) render();
+  if (state) render(false,false,fresh);
   else {
     $('confirm').querySelector('p').textContent='The saved session is incompatible. Start over to clear it and return to the fleet overview.';
     $('confirm').querySelector('button').hidden=true;

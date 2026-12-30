@@ -135,20 +135,21 @@ const Art = (() => {
     const first = ids[0];
     if (!first || !T[first]) return;
     const t = ease(time/T[first]);
-    const put = (sel,attr,v) => root.querySelector(sel).setAttribute(attr,v);
+    const put = (sel,attr,v) => root.querySelector(sel)?.setAttribute(attr,v);
     const move = (id,x) => put(`[data-packet="${id}"]`,'transform',`translate(${x} 0)`);
     switch (first) {
       case 'B01':
-        root.querySelectorAll('.site').forEach((el,i) => {
+        root.querySelectorAll('.strip .site').forEach((el,i) => {
           const pulse = Math.sin(Math.PI * ease(time*3/T.B01-i));
-          el.style.boxShadow = `inset 0 0 0 ${pulse*4}px #525d6b`;
+          el.style.backgroundColor='rgba(255,235,158,'+pulse*.52+')';
         });
         break;
-      case 'B02': move('raw',-219*(1-t)); break;
+      case 'B02': move('raw',-114*(1-t)); break;
       case 'B03':
         put('[data-trace]','stroke-dashoffset',1-t);
         put('[data-trace]','opacity',Math.sin(Math.PI*t));
-        move('raw',(base.endsWith('.B') ? -308 : -166)*(1-t));
+        const [dx,dy]=base.endsWith('.B')?[-209,-24]:[-91,52];
+        put('[data-packet=raw]','transform','translate('+(dx*(1-t))+' '+(dy*(1-t))+')');
         break;
       case 'B04': put('[data-hold]','opacity',1-.55*t); break;
       case 'B05':
@@ -157,17 +158,64 @@ const Art = (() => {
         const progress = first === 'B05' ? ease((time-T.B05)/T.B06) : 1-t;
         put('[data-intact]','opacity',1-cut);
         put('[data-break]','opacity',cut);
-        move('b',-106*(1-progress));
-        move('c',-144*(1-progress));
+        move('b',-42*(1-progress));
+        const remain=1-progress;
+        put('[data-packet=c]','transform','translate('+(-315*remain)+' '+(26*remain)+')');
         const glow = first === 'B05' ? Math.sin(Math.PI*ease((time-T.B05-T.B06)/T.B07)) : 0;
-        put('[data-gate]','stroke',`rgba(32,36,43,${glow})`);
+        root.querySelector('[data-gate]').style.setProperty('--glow',glow);
         break;
       }
       case 'B09':
         put('[data-groups]','opacity',.28+.72*t);
         break;
-      case 'B10': root.querySelectorAll('[data-rule]').forEach(r=>r.setAttribute('stroke-dashoffset',1-t)); break;
+      case 'B10': root.style.setProperty('--record',t);break;
     }
   }
-  return {parts, duration, paint};
+  const frame=(body,h=240)=>'<svg class="layer" viewBox="0 0 840 '+h+'" aria-hidden="true">'+body+'</svg>';
+  const routeLine=(d,style='')=>line(d,'', '#fff',8)+line(d,style,ink,3.5);
+  const sample=(which,x,y)=>'<g data-packet="'+which+'">'+box(x-22,y-22,44,44,8,'white',ink,2)+
+    '<image href="fleet-crop.webp" x="'+(x-19)+'" y="'+(y-19)+'" width="38" height="38"/>'+'</g>';
+  function route(letter,lost){
+    // Projected ports exported by the Three.js camera, in an 840 x 240 view.
+    const pt=dataPorts(letter==='b'?'site':'board');
+    const start=pt.lens,end=pt.input;
+    const join=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="5" fill="#fff" stroke="'+ink+'" stroke-width="3"/>';
+    let body=join(...start)+join(...end);
+    if(letter==='b'){
+      body+='<g data-intact opacity="'+Number(!lost)+'">'+routeLine('M'+start+'L350 110H500L'+end,dashed)+'</g>'+
+        '<g data-break opacity="'+Number(lost)+'">'+routeLine('M'+start+'L351 110H396 M464 110H501L'+end,dashed)+
+        '<circle cx="430" cy="110" r="29" fill="#f8dce8" stroke="#8d334e" stroke-width="3"/>'+
+        line('M418 98L442 122 M418 122L442 98','','#8d334e',6)+'</g>'+sample('b',359,110);
+    }else body+=routeLine('M'+start+'L350 110H501L'+end)+sample('c',...end);
+    // The static comparison uses the identical poses of the two keyed routes.
+    if(!lost)body=body.replace('data-packet=', 'transform="translate('+(letter==='b'?'-42 0':'-315 26')+')" data-packet=');
+    return frame(body);
+  }
+  function dataPorts(name,h=240){
+    return Object.fromEntries(Object.entries(FLEET.value.studio.anchors[name]).map(([k,[x,y]])=>
+      [k,[Math.round(x*840),Math.round(y*h)]]));
+  }
+  function overlay(base,name){
+    const variant=base.split('.')[1];
+    if(['outside','rack','onboard'].includes(name)){
+      const {lens,input}=dataPorts(name,480), outside=name==='outside',onboard=name==='onboard';
+      const stop=outside?[374,200]:onboard?[409,185]:[466,223];
+      const d='M'+lens+'L'+stop+'L'+(outside?[402,200]:input);
+      const path=routeLine(d,name==='rack'?dashed:'');
+      return frame(path+line(d,'data-trace="" pathLength="1" stroke-dasharray="1"',tealInk,5)+
+        (outside?line('M402 175V225','',ink,6):'')+sample('raw',...stop),480);
+    }
+    if(name==='hold')return frame('<g data-hold>'+pause(389,230,86)+'</g>',480);
+    if(name==='scope' && ['limited','wider'].includes(variant)){
+      function mark(x,i){
+        const d='M'+x+' 138h218q28 0 28 28v177q0 30-30 30h-231q-23 0-23-23V163q0-25 38-25Z';
+        return line(d,'','white',11)+line(d,i?'stroke-dasharray="15 8"':'',i?'#375b8c':tealInk,6);
+      }
+      return frame('<g data-groups>'+mark(158,0)+(variant==='wider'?mark(460,1):'')+'</g>',480);
+    }
+    return '';
+  }
+  const tealInk='#06565d';
+
+  return {parts, duration, paint,route,overlay};
 })();
