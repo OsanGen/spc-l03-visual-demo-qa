@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src data:; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Speaker notes · Fleet demo</title>
+  <link rel="icon" href="A005_update_package.svg">
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="speaker.css?v=tab1">
+  <script defer src="speaker.js?v=tab1"></script>
+  <script defer src="notes-view.js?v=tab1"></script>
+</head>
+<body>
+  <header>
+    <h1>Speaker notes</h1>
+    <span id="status" role="status">Connecting</span>
+    <button id="showDemo" type="button">Show demo <span aria-hidden="true">↗</span></button>
+  </header>
+  <main id="speakerPanel">
+    <p id="waiting">Open this tab using the Speaker notes button in the fleet demo.</p>
+    <article id="speakerContent" aria-live="polite" aria-atomic="true"></article>
+  </main>
+</body>
+</html>
